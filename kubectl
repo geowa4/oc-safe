@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+echo "Error: 'kubectl' is not available in this environment."
+echo "Please use 'oc' instead. OpenShift CLI (oc) provides all kubectl functionality plus additional features."
+echo ""
+echo "Example: Instead of 'kubectl get pods', use 'oc get pods'"
+
+exit 1

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+# oc-readonly: A safe wrapper for oc that only allows read-only commands
+# Delegates to the actual oc binary for approved commands only
+
+set -euo pipefail
+
+OC_BINARY="$HOME/.local/bin/backplane/latest/oc"
+
+# List of allowed read-only commands
+ALLOWED_COMMANDS=(
+  "get"
+  "describe"
+  "logs"
+  "explain"
+  "adm top"
+)
+
+# Function to check if command is allowed
+is_allowed_command() {
+  local cmd="$1"
+
+  # Special handling for "adm top" (two-word command)
+  if [[ "$cmd" == "adm" ]] && [[ "${2:-}" == "top" ]]; then
+    return 0
+  fi
+
+  # Check single-word commands
+  for allowed in "${ALLOWED_COMMANDS[@]}"; do
+    if [[ "$allowed" == "$cmd" ]]; then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+# Show usage if no arguments
+if [[ $# -eq 0 ]]; then
+  echo "Usage: oc-readonly <command> [args...]"
+  echo ""
+  echo "Allowed read-only commands:"
+  for cmd in "${ALLOWED_COMMANDS[@]}"; do
+    echo "  - $cmd"
+  done
+  exit 1
+fi
+
+# Extract the command (first argument)
+COMMAND="$1"
+
+# Check if command is allowed
+if is_allowed_command "$COMMAND" "${2:-}"; then
+  # Execute the actual oc command with all arguments
+  exec "$OC_BINARY" "$@"
+else
+  echo "Error: Command '$COMMAND' is not allowed" >&2
+  echo "" >&2
+  echo "Allowed read-only commands:" >&2
+  for cmd in "${ALLOWED_COMMANDS[@]}"; do
+    echo "  - $cmd" >&2
+  done
+  exit 1
+fi
